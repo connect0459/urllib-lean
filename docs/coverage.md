@@ -34,8 +34,9 @@ The repository's own build is never instrumented.
   profile runtime of another clang crashes at run time, because the bundled clang ships no profile
   runtime and the formats differ.
 
-Verified on macOS (arm64, Xcode clang 21, Lean 4.35). Linux is expected to work the same way but has
-not been run.
+Verified on macOS (arm64, Xcode clang 21, Lean 4.35) and on Linux (Ubuntu 24.04 aarch64, clang 18.1.3, run in
+Docker; the profile runtime comes from `libclang-rt-18-dev`). Both give the same result. x86_64 Linux is not
+run. The Docker recipe is in [todo.md](todo.md).
 
 ## Reading the report
 
