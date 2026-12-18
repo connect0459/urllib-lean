@@ -300,7 +300,91 @@ def checks : List UrllibTest.Check := [
       (mergeFixedParts [part .fixedText "a" .none, part .fixedText "b" .none, part .fixedText "c" .optional, part .fixedText "d" .none]).map (·.value) == ["ab", "c", "d"] },
   { name := "a longer part list is more specific", holds :=
       compareLists [part .fixedText "a" .none] [] == 1 && compareLists [] [part .fixedText "a" .none] == -1 && compareLists [] [] == 0 &&
-      compareLists [part .fixedText "a" .none, part .fixedText "b" .none] [part .fixedText "a" .none] == 1 }
+      compareLists [part .fixedText "a" .none, part .fixedText "b" .none] [part .fixedText "a" .none] == 1 },
+  { name := "a zero-width non-joiner continues a name but cannot start one", holds :=
+      isNamePart (Char.ofNat 0x200C) && isNamePart (Char.ofNat 0x200D) && !isNameStart (Char.ofNat 0x200C) },
+  { name := "the empty text neither starts with a name part nor is a custom name", holds := !startsWithNamePart "" && !isCustomName "" && isCustomName "a" && !isCustomName "0" },
+  { name := "a modifier token that is not a modifier symbol means no modifier", holds :=
+      modifierOf (some { type := .otherModifier, index := 0, value := "x" }) == .none && modifierOf none == .none &&
+      modifierOf (some { type := .otherModifier, index := 0, value := "?" }) == .optional &&
+      modifierOf (some { type := .asterisk, index := 0, value := "*" }) == .zeroOrMore &&
+      modifierOf (some { type := .otherModifier, index := 0, value := "+" }) == .oneOrMore },
+  { name := "consuming past the last token yields nothing and keeps the state", holds :=
+      (tryConsume { tokens := #[], index := 0, parts := [], pending := "", nextNumeric := 0 } .char).1.isNone &&
+      (tryConsume { tokens := #[{ type := .name, index := 0, value := "a" }], index := 0, parts := [], pending := "", nextNumeric := 0 } .char).1.isNone &&
+      (tryConsume { tokens := #[{ type := .char, index := 0, value := "a" }], index := 0, parts := [], pending := "", nextNumeric := 0 } .char).2.index == 1 },
+  { name := "adding a part reports an encoding failure of the pending text, the prefix, or the suffix", holds :=
+      let st : ParserState := { tokens := #[], index := 0, parts := [], pending := "", nextNumeric := 0 }
+      let fails (bad : String) (s : String) : Except Error String := if s == bad then .error .canonicalize else .ok s
+      let name : Option Token := some { type := .name, index := 0, value := "n" }
+      let modifier : Option Token := some { type := .otherModifier, index := 0, value := "?" }
+      (addPart Options.default (fails "q") { st with pending := "q" } "" none none "" modifier).toOption.isNone &&
+      (addPart Options.default (fails "p") st "p" none none "" modifier).toOption.isNone &&
+      (addPart Options.default (fails "p") st "p" name none "" none).toOption.isNone &&
+      (addPart Options.default (fails "s") st "" name none "s" none).toOption.isNone &&
+      (addPart Options.default (fails "q") { st with pending := "q" } "" name none "" none).toOption.isNone &&
+      (addPart Options.default (fails "x") st "p" none none "" modifier).toOption.isSome &&
+      (addPart Options.default (fails "x") st "" none none "" modifier).toOption.isSome &&
+      (addPart Options.default (fails "x") { st with parts := [part .segmentWildcard "" .none "n"] } "" name none "" none).toOption.isNone },
+  { name := "the pattern string of a part list groups a name that the next text could continue", holds :=
+      generatePattern [part .segmentWildcard "" .none "a", part .fullWildcard "" .none "0"] Options.default == "{:a}(.*)" &&
+      generatePattern [part .segmentWildcard "" .none "a", part .fixedText "b" .none] Options.default == "{:a}b" &&
+      generatePattern [part .segmentWildcard "" .none "a", part .fixedText "-" .none] Options.default == ":a-" &&
+      generatePattern [part .segmentWildcard "" .none "a", part .segmentWildcard "" .none "b" "x" ""] Options.default == ":a{x:b}" &&
+      generatePattern [part .segmentWildcard "" .none "a", part .segmentWildcard "" .none "0"] Options.default == "{:a}([^]+?)" &&
+      generatePattern [part .segmentWildcard "" .none "a", part .segmentWildcard "" .none "b" "" "x"] Options.default == ":a{:b\\x}" },
+  { name := "the pattern string of a part list groups a name that follows the prefix code point as fixed text", holds :=
+      generatePattern [part .fixedText "/" .none, part .segmentWildcard "" .none "a"] Options.pathname == "/{:a}" &&
+      generatePattern [part .fixedText "/" .optional, part .segmentWildcard "" .none "a"] Options.pathname == "{/}?{:a}" &&
+      generatePattern [part .fixedText "/" .none, part .fullWildcard "" .none "0"] Options.pathname == "/{*}" &&
+      generatePattern [part .fullWildcard "" .none "0", part .fullWildcard "" .none "1"] Options.pathname == "*(.*)" &&
+      generatePattern [part .fullWildcard "" .oneOrMore "a", part .fullWildcard "" .none "1"] Options.pathname == ":a(.*)+*" },
+  { name := "the pattern string of a part list spells wildcards, regular expressions, and affixes", holds :=
+      generatePattern [part .fullWildcard "" .none "0" "/" ""] Options.pathname == "/*" &&
+      generatePattern [part .fullWildcard "" .none "0" "" "x"] Options.pathname == "{*x}" &&
+      generatePattern [part .regexp "a" .none "0"] Options.pathname == "(a)" &&
+      generatePattern [part .segmentWildcard "" .none "0"] Options.pathname == "([^\\/]+?)" &&
+      generatePattern [part .segmentWildcard "" .none "a" "" "b"] Options.pathname == "{:a\\b}" &&
+      generatePattern [part .segmentWildcard "" .none "a" "" "-"] Options.pathname == "{:a-}" &&
+      generatePattern [part .fixedText "" .none, part .segmentWildcard "" .none "a"] Options.pathname == ":a" },
+  { name := "a pattern of wildcards matches a URL with or without a query and a fragment, given as a string or a URL", holds :=
+      match patternOf {} with
+      | none => false
+      | some p =>
+        ["https://a/b", "https://a/b?q", "https://a/b#f", "https://a/b?q#f"].all fun text =>
+          (match p.exec (.string text) with | .ok (some _) => true | _ => false) &&
+          (match Url.parse text with
+            | .ok u => (match p.exec (.url u) with | .ok (some _) => true | _ => false)
+            | .error _ => false) },
+  { name := "a question mark token is a search prefix at the start and after tokens that do not end a group", holds :=
+      let ctor (tokens : Array Token) (index : Nat) : Ctor :=
+        { input := #[], tokens := tokens, result := {}, componentStart := 0, tokenIndex := index, tokenIncrement := 1,
+          groupDepth := 0, ipv6Depth := 0, protocolMatchesSpecial := false, state := .init }
+      let question : Token := { type := .otherModifier, index := 1, value := "?" }
+      let before (type : TokenType) : Token := { type := type, index := 0, value := "a" }
+      (ctor #[question] 0).isSearchPrefix && (ctor #[{ question with type := .char }] 0).isSearchPrefix &&
+      (ctor #[before .char, question] 1).isSearchPrefix && !(ctor #[before .name, question] 1).isSearchPrefix &&
+      !(ctor #[before .regexp, question] 1).isSearchPrefix && !(ctor #[before .groupClose, question] 1).isSearchPrefix &&
+      !(ctor #[before .asterisk, question] 1).isSearchPrefix && !(ctor #[{ question with value := "a" }] 0).isSearchPrefix },
+  { name := "the constructor string loop stops without fuel and past the last token", holds :=
+      let ctor (tokens : Array Token) (index : Nat) : Ctor :=
+        { input := #[], tokens := tokens, result := {}, componentStart := 0, tokenIndex := index, tokenIncrement := 1,
+          groupDepth := 0, ipv6Depth := 0, protocolMatchesSpecial := false, state := .init }
+      (ctorLoop 0 (ctor #[{ type := .char, index := 0, value := "a" }] 0)).toOption.map (·.tokenIndex) == some 0 &&
+      (ctorLoop 3 (ctor #[] 0)).toOption.map (·.tokenIndex) == some 0 &&
+      (ctorLoop 3 (ctor #[{ type := .char, index := 0, value := "a" }] 1)).toOption.map (·.tokenIndex) == some 1 },
+  { name := "an invalid opaque pathname pattern fails the construction while a valid one succeeds", holds :=
+      (patternOf { protocol := some "foo", pathname := some "(" }).isNone && (patternOf { protocol := some "foo", pathname := some "a" }).isSome },
+  { name := "a component result leaves the groups without a capture empty", holds :=
+      match pathnameOf "/:a" with
+      | none => false
+      | some p => (componentResult p.pathname "/x" []).groups == [("a", none)] },
+  { name := "comparing two parts is antisymmetric for every pair of types and modifiers", holds :=
+      let types := [PartType.fixedText, .regexp, .segmentWildcard, .fullWildcard]
+      let modifiers := [Modifier.none, .optional, .zeroOrMore, .oneOrMore]
+      let parts := types.flatMap fun t => modifiers.flatMap fun m =>
+        [part t "a" m "n", part t "b" m "n" "/" "", part t "a" m "n" "" "/"]
+      parts.all fun l => parts.all fun r => compareParts l r == -(compareParts r l) }
 ]
 
 /-- info: [] -/

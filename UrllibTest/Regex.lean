@@ -140,7 +140,49 @@ def checks : List UrllibTest.Check := [
   { name := "word boundaries depend on the code points on both sides", holds :=
       accepts "a\\b" "a" && accepts "\\ba" "a" && !accepts "a\\b" "ab" && !accepts "\\ba" "ba" && accepts "a\\b-" "a-" &&
       accepts "-\\ba" "-a" && !accepts "a\\B" "a" && accepts "a\\Bb" "ab" && accepts "-\\B-" "--" && !accepts "-\\b-" "--" &&
-      accepts "\\B" "" && !accepts "\\b" "" }
+      accepts "\\B" "" && !accepts "\\b" "" },
+  { name := "a matcher without fuel fails", holds := (matchNode #['a'] false 0 (.char 'a') 0 [] fun j caps => some (j, caps)).isNone },
+  { name := "word boundary matching at every position of small inputs agrees with the definition", holds :=
+      [#[], #['a'], #['-'], #['a', '-']].all fun input =>
+        [0, 1, 2, 3, 5].all fun i =>
+          let word (j : Nat) : Bool := (input[j]?).any isWordChar
+          let before := match i with | 0 => false | j + 1 => word j
+          let after := word i
+          (matchNode input false 100 .wordBoundary i [] fun j caps => some (j, caps)).isSome == (before != after) &&
+            (matchNode input false 100 .notWordBoundary i [] fun j caps => some (j, caps)).isSome == (before == after) },
+  { name := "ignoring case keeps ranges that start below the letters", holds :=
+      !accepts "^[\\x00-\\x10]$" "5" true && accepts "^[\\x00-\\x10]$" "\x05" true },
+  { name := "group names accept the first and last letters of both cases", holds :=
+      errorOf "(?<a>x)" == none && errorOf "(?<z>x)" == none && errorOf "(?<Z>x)" == none && errorOf "(?<A>x)" == none },
+  { name := "a null escape followed by a non-digit is a null character", holds := accepts "^\\0a$" "\x00a" && errorOf "\\00" == some .syntax },
+  { name := "an escape of a letter without a meaning is a syntax error in and out of a class", holds :=
+      errorOf "\\a" == some .syntax && errorOf "[\\a]" == some .syntax && errorOf "[\\-]" == none && errorOf "[\\&]" == none && errorOf "[\\_]" == some .syntax },
+  { name := "unterminated groups and group names are syntax errors", holds :=
+      errorOf "(a" == some .syntax && errorOf "(?:a" == some .syntax && errorOf "(?<n>a" == some .syntax && errorOf "(?<n" == some .syntax &&
+      errorOf "(?<" == some .syntax && errorOf "(?" == some .syntax && errorOf "(?x)" == some .syntax && errorOf "(a|" == some .syntax },
+  { name := "a parser without fuel reports a syntax error", holds :=
+      (parseDisjunction 0 ['a'] 0).toOption.isNone && (parseAlternative 0 [] ['a'] 0).toOption.isNone &&
+      (parseTerm 0 ['a'] 0).toOption.isNone && (parseAtom 0 ['a'] 0).toOption.isNone &&
+      (parseGroup 0 none ['a', ')'] 0).toOption.isNone && (parseClassBody 0 ['a', ']']).toOption.isNone &&
+      (parseClassBody.parseOperators 0 (fun cs => .ok (.empty, cs)) ClassSet.diff .empty ['a', ']'] fun s r => .ok (s, r)).toOption.isNone &&
+      (parseClassBody.parseUnion 0 (fun cs => .ok (.empty, cs)) [] (.char 'a') [']'] fun s r => .ok (s, r)).toOption.isNone &&
+      (parseClassBody.continueUnion 0 (fun cs => .ok (.empty, cs)) [] [']'] fun s r => .ok (s, r)).toOption.isNone &&
+      (parseAtom 1 [] 0).toOption.isNone },
+  { name := "a union continued with a doubled operator is a syntax error", holds :=
+      (parseClassBody.parseUnion 5 (fun cs => .ok (.empty, cs)) [] (.char 'a') ['-', '-', 'b', ']'] fun s r => .ok (s, r)).toOption.isNone &&
+      (parseClassBody.parseUnion 5 (fun cs => .ok (.empty, cs)) [] (.char 'a') ['&', '&', 'b', ']'] fun s r => .ok (s, r)).toOption.isNone &&
+      (parseClassBody.parseUnion 5 (fun cs => .ok (.empty, cs)) [] (.char 'a') ['&', 'b', ']'] fun s r => .ok (s, r)).toOption.isSome &&
+      (parseClassBody.parseUnion 5 (fun cs => .ok (.empty, cs)) [] (.char 'a') ['-'] fun s r => .ok (s, r)).toOption.isNone },
+  { name := "a single operator character after an operand of a class operation is a syntax error", holds :=
+      errorOf "[a--b-" == some .syntax && errorOf "[a&&b&" == some .syntax && errorOf "[a--b-c]" == some .syntax && errorOf "[a&&b&c]" == some .syntax && errorOf "[a--b-]" == some .syntax &&
+      errorOf "[a&&b&]" == some .syntax && errorOf "[a--b&&c]" == some .syntax && errorOf "[a&&b--c]" == some .syntax },
+  { name := "a single dash or ampersand inside a union is a literal unless it forms a range or an operator", holds :=
+      errorOf "[a&b]" == none && errorOf "[ab&c]" == none && errorOf "[a-cd&e]" == none && errorOf "[a-cd-e]" == none &&
+      errorOf "[\\d-a]" == some .syntax && errorOf "[a-cd--e]" == some .syntax && errorOf "[a-cd&&e]" == some .syntax &&
+      errorOf "[ab-]" == some .syntax && errorOf "[a-b-]" == some .syntax && errorOf "[a-b&]" == none && errorOf "[a&]" == none },
+  { name := "a group opener without a body is a syntax error", holds :=
+      errorOf "(" == some .syntax && errorOf "(?:" == some .syntax && errorOf "(?<n>" == some .syntax && errorOf "(?<=" == some .unsupported &&
+      errorOf "(?<!" == some .unsupported && errorOf "(?=" == some .unsupported && errorOf "(?!" == some .unsupported }
 ]
 
 /-- Patterns that are valid, and some that are not, to be truncated and mutated by the robustness check. -/
