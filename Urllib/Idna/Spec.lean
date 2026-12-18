@@ -197,7 +197,7 @@ theorem clean_toLower (c : Char) (h : AsciiClean c) : c.toLower = c := by
   refine ascii_char_cases (fun c => status c = .valid → c.toLower = c) ?_ c h.1 h.2
   decide
 
-theorem digit_clean (d : Nat) (h : d < 36) : AsciiClean (Punycode.digitToChar d) := by
+theorem digit_clean (d : Nat) (h : d < 36) : AsciiClean (Punycode.Internal.digitToChar d) := by
   revert h
   revert d
   decide
@@ -287,7 +287,7 @@ theorem processConverted_errors_nil (o : Options) (conv : List (List Char × Lis
 
 theorem acePrefix_clean : ∀ c ∈ acePrefix, AsciiClean c := by decide
 
-theorem digit_ne_dot : ∀ d, d < 36 → Punycode.digitToChar d ≠ '.' := by decide
+theorem digit_ne_dot : ∀ d, d < 36 → Punycode.Internal.digitToChar d ≠ '.' := by decide
 
 theorem conv_facts (o : Options) (L : List (List Char))
     (herr : (processConverted o (L.map convertLabel)).2 = []) :

@@ -4,7 +4,7 @@ import Urllib.Punycode.Reference
 
 namespace UrllibTest.PunycodeReference
 
-open Urllib.Punycode
+open Urllib.Punycode Urllib.Punycode.Internal
 
 def alphabet : Array Nat :=
   #[0x61, 0x62, 0x2D, 0x30, 0x7A, 0x80, 0xE9, 0xFC, 0x3042, 0x3044, 0x4E2D, 0x05D0, 0x1F600,

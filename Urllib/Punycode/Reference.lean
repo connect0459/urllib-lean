@@ -2,7 +2,7 @@ import Urllib.Punycode
 
 namespace Urllib.Punycode.Reference
 
-open Urllib.Punycode
+open Urllib.Punycode Urllib.Punycode.Internal
 
 /-- The state of the scanning encoder of RFC 3492, section 6.3. -/
 structure EncoderState where

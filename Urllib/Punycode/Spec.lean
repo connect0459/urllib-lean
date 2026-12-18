@@ -2,6 +2,16 @@ import Urllib.Punycode
 
 namespace Urllib.Punycode
 
+open Internal
+
+theorem one_le_threshold (k bias : Nat) : 1 ≤ threshold k bias := by
+  unfold threshold tMin tMax
+  split <;> (try split) <;> omega
+
+theorem threshold_le (k bias : Nat) : threshold k bias ≤ 26 := by
+  unfold threshold tMin tMax
+  split <;> (try split) <;> omega
+
 /-- Every code point of the string is below 128. -/
 def IsAscii (s : String) : Prop := ∀ c ∈ s.toList, c.toNat < 128
 

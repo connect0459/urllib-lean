@@ -2,6 +2,8 @@ import Urllib.Punycode.Reference
 import Urllib.Punycode.Spec
 
 namespace Urllib.Punycode
+
+open Internal
 private structure CState where
   n : Nat
   i : Nat

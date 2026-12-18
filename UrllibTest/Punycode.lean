@@ -3,7 +3,7 @@ import Urllib.Punycode
 
 namespace UrllibTest.Punycode
 
-open Urllib.Punycode
+open Urllib.Punycode Urllib.Punycode.Internal
 
 structure Sample where
   name : String

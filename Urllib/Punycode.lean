@@ -12,6 +12,8 @@ inductive DecodeError where
   | invalidCodePoint
   deriving Repr, DecidableEq
 
+namespace Internal
+
 /-- The base of the variable-length integers (RFC 3492, section 5). -/
 def base : Nat := 36
 /-- The smallest threshold of a digit position. -/
@@ -34,14 +36,6 @@ def threshold (k bias : Nat) : Nat :=
   if k ≤ bias then tMin
   else if k ≥ bias + tMax then tMax
   else k - bias
-
-theorem one_le_threshold (k bias : Nat) : 1 ≤ threshold k bias := by
-  unfold threshold tMin tMax
-  split <;> (try split) <;> omega
-
-theorem threshold_le (k bias : Nat) : threshold k bias ≤ 26 := by
-  unfold threshold tMin tMax
-  split <;> (try split) <;> omega
 
 /-- Scales `delta` down by `base - tMin` while it is large, accumulating the digit position `k`. -/
 def adaptLoop (delta k : Nat) : Nat :=
@@ -79,8 +73,12 @@ def encodeIntegerFrom (bias k q : Nat) : List Char :=
       encodeIntegerFrom bias (k + base) ((q - threshold k bias) / (base - threshold k bias))
 termination_by q
 decreasing_by
-  have h1 := one_le_threshold k bias
-  have h2 := threshold_le k bias
+  have h1 : 1 ≤ threshold k bias := by
+    unfold threshold tMin tMax
+    split <;> (try split) <;> omega
+  have h2 : threshold k bias ≤ 26 := by
+    unfold threshold tMin tMax
+    split <;> (try split) <;> omega
   unfold base
   exact Nat.lt_of_le_of_lt (Nat.div_le_self _ _) (by omega)
 
@@ -115,14 +113,6 @@ def basicItems (codePoints : List Nat) : List (Nat × Nat) :=
 def planOf (codePoints : List Nat) : List (Nat × Nat) :=
   (codePoints.zipIdx.filter (fun x => decide (128 ≤ x.1))).mergeSort (fun a b => itemLe a b)
 
-/-- Encodes a string as Punycode (RFC 3492). The function is total, its output is ASCII, and `decode` inverts it. -/
-def encode (input : String) : String :=
-  let codePoints := input.toList.map Char.toNat
-  let basic := basicItems codePoints
-  let basicPrefix :=
-    if basic.isEmpty then [] else basic.map (fun x => Char.ofNat x.1) ++ [delimiter]
-  String.ofList (basicPrefix ++ encodeInsertions basic initialN 0 initialBias (planOf codePoints))
-
 /-- Decodes a generalized variable-length integer, returning the updated value and the remaining characters. -/
 def decodeInteger (bias : Nat) : List Char → Nat → Nat → Nat → Except DecodeError (Nat × List Char)
   | [], _, _, _ => .error .truncated
@@ -152,6 +142,18 @@ def decodeLoop (fuel : Nat) (chars : List Char) (n i bias : Nat) (output : List 
           (insertAt output (i' % size) n)
       else
         .error .invalidCodePoint
+
+end Internal
+
+open Internal
+
+/-- Encodes a string as Punycode (RFC 3492). The function is total, its output is ASCII, and `decode` inverts it. -/
+def encode (input : String) : String :=
+  let codePoints := input.toList.map Char.toNat
+  let basic := basicItems codePoints
+  let basicPrefix :=
+    if basic.isEmpty then [] else basic.map (fun x => Char.ofNat x.1) ++ [delimiter]
+  String.ofList (basicPrefix ++ encodeInsertions basic initialN 0 initialBias (planOf codePoints))
 
 /-- Decodes Punycode text (RFC 3492). The function is total and reports malformed input as a `DecodeError`. -/
 def decode (input : String) : Except DecodeError String := do
