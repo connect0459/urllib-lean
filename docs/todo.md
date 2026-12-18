@@ -21,6 +21,20 @@ Proofs are added incrementally: each remaining component is first specified by t
 - [x] **Coverage measurement** — `just coverage` builds an instrumented copy with the system clang and summarizes the library on the generated C (see `docs/coverage.md`); the floor is met: functions 99.0%, regions 98.0%, branch arms 94.5%, with compiler-generated helpers and object reuse branches reported separately
 - [x] **Close the remaining coverage gaps** — functions, regions, and branch arms of the library are at 100% (see `docs/coverage.md`); 7 regions and 7 arms are accepted as unreachable by construction in `scripts/coverage_accepted.json`, each with a reason
 - [x] **Run the coverage script on Linux** — the script runs unchanged in a Docker image of Ubuntu 24.04 (aarch64, clang 18.1.3, `libclang-rt-18-dev` for the profile runtime) and gives the same result as on macOS: functions, regions, and branch arms at 100%, with the same 117 regions and 101 arms accepted; x86_64 and a CI job are left until the CI workflow is reviewed for a macOS and Linux matrix
+  - Reproduction: build the image below, then run `docker run --rm -v "$PWD":/src:ro -e COVERAGE_DIR=/work <image> bash /src/scripts/coverage.sh`
+  - The packages that matter: `clang` and `llvm` (for `llvm-cov` / `llvm-profdata`), `libclang-rt-18-dev` (the profile runtime; without it linking fails on `libclang_rt.profile-*.a`), and `rsync` (used by the script)
+
+    ```dockerfile
+    FROM ubuntu:24.04
+    RUN apt-get update && apt-get install -y --no-install-recommends \
+        curl ca-certificates git rsync python3 clang llvm libclang-rt-18-dev xz-utils zstd \
+        && rm -rf /var/lib/apt/lists/*
+    ENV ELAN_HOME=/opt/elan PATH=/opt/elan/bin:$PATH
+    RUN curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
+        | sh -s -- -y --default-toolchain none
+    RUN elan toolchain install leanprover/lean4:v4.35.0 && elan default leanprover/lean4:v4.35.0
+    ```
+
 - [x] **Verify the first CI run** — the `build` job (`leanprover/lean-action` with `--wfail`, tests, and cache) has succeeded on pull requests and on `main`; runs that touch no Lean or build file skip it by the paths filter
 - [x] **Remove `UrllibTest/.gitkeep`** — once the first test file exists
 - [x] **Run `pre-commit install`** — via `just setup`
