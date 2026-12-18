@@ -105,6 +105,7 @@ All proofs are checked by Lean; no `sorry` or additional axiom is used.
 - `PercentEncoding.utf8DecodeWithoutBom_toUTF8`: UTF-8 decoding inverts `String.toUTF8` for every string.
 - `FormUrlencoded.parse_serialize`: `parse (serialize pairs) = pairs` for every list of name-value pairs, whatever code points they contain.
 - `SearchParams.sort_perm`, `sort_sorted`, `sort_stable`, and `sort_idempotent`: `sort` reorders the pairs, orders the names by UTF-16 code units, keeps pairs with equal names in their original order, and sorting twice equals sorting once.
+- `Url.serialize_of_host` and `Url.serialize_of_opaque_path`: the layout of the serialization (scheme, authority or opaque path, query, fragment). Re-parse stability of the serializer is covered by tests only.
 - `PercentEncoding.utf8PercentEncode_wellEncoded`: the output is a sequence of unencoded characters and `%XX` escapes.
 - `Host.Ipv4.parse_serialize` and `Host.Ipv6.parse_serialize`: parsing the serialization of an address returns the address.
 - `Idna.toAsciiChars_idempotent`: processing the result of a successful UTS #46 ToASCII again returns it unchanged.
