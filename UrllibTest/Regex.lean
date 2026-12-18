@@ -134,7 +134,13 @@ def checks : List UrllibTest.Check := [
       errorOf "[a-" == some .syntax && errorOf "[a-\\d]" == some .syntax && errorOf "[a-c--]" == some .syntax && errorOf "[ab&&c]" == some .syntax &&
       errorOf "[ab--c]" == some .syntax && errorOf "[[a]--" == some .syntax && errorOf "[" == some .syntax && errorOf "[^" == some .syntax &&
       errorOf "[a-z-" == some .syntax && errorOf "[a-zb--c]" == some .syntax && errorOf "[a-zb&&c]" == some .syntax && errorOf "[a-z\\" == some .syntax },
-  { name := "a complemented word class ignoring case", holds := accepts "^\\W$" "-" true && !accepts "^\\W$" "a" true }
+  { name := "a complemented word class ignoring case", holds := accepts "^\\W$" "-" true && !accepts "^\\W$" "a" true },
+  { name := "ignoring case rejects a different letter and an unmatched code point", holds :=
+      !accepts "^a$" "b" true && !accepts "^a$" "" true && !accepts "^[a-c]$" "d" true && accepts "^[a-c]$" "B" true },
+  { name := "word boundaries depend on the code points on both sides", holds :=
+      accepts "a\\b" "a" && accepts "\\ba" "a" && !accepts "a\\b" "ab" && !accepts "\\ba" "ba" && accepts "a\\b-" "a-" &&
+      accepts "-\\ba" "-a" && !accepts "a\\B" "a" && accepts "a\\Bb" "ab" && accepts "-\\B-" "--" && !accepts "-\\b-" "--" &&
+      accepts "\\B" "" && !accepts "\\b" "" }
 ]
 
 /-- Patterns that are valid, and some that are not, to be truncated and mutated by the robustness check. -/
