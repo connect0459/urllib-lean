@@ -79,6 +79,8 @@ State on 2026-11-04, after closing the test gaps:
 | accepted as unreachable by construction | 7 regions, 7 arms |
 | excluded object reuse paths | 77 regions, 190 arms |
 
+State on 2026-12-18, after the URL parser, URL setters, and URL Pattern landed: functions, regions, and branch arms are at 100% again (476 functions, 8395 regions, 3307 arms). 117 regions and 101 arms are accepted as unreachable by construction, each with a reason in `scripts/coverage_accepted.json`; 594 regions and 1480 arms are excluded object reuse paths. The gaps that tests could close were closed by calling the parser steps directly (fuel of zero, token lists past the end, parts without neighbours) and by exhaustive grids over small inputs (word boundaries, part comparison); what remains is the compiler re-testing a condition that the enclosing branch has decided, and states of the URL parser that never fail.
+
 The first measurement (98.0% regions, 94.5% branch arms) found real test gaps: uppercase letters
 `A`–`Z` and characters above `9` or `z` as Punycode digits, surrogate and out-of-range deltas, partial
 BOM prefixes, control characters and non-ASCII code points for every encode set,
