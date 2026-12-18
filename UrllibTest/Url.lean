@@ -68,4 +68,17 @@ def failures : List String := allVectors.flatMap mismatches
 #guard_msgs in
 #eval failures.take 20
 
+
+def reparseUnstable (v : Vector) : List String :=
+  match parseWithBase v.input v.base with
+  | .error _ => []
+  | .ok url =>
+    match Url.parse url.serialize none with
+    | .ok again => if again == url then [] else [s!"re-parse changed {repr v.input} {repr v.base}: {url.serialize} became {again.serialize}"]
+    | .error _ => [s!"re-parse failed {repr v.input} {repr v.base}: {url.serialize}"]
+
+/-- info: [] -/
+#guard_msgs in
+#eval (allVectors.flatMap reparseUnstable).take 20
+
 end UrllibTest.Url

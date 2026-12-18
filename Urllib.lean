@@ -17,6 +17,7 @@ import Urllib.Regex.Parser
 import Urllib.UrlPattern
 import Urllib.Url
 import Urllib.Url.Parser
+import Urllib.Url.Spec
 import Urllib.Url.Setters
 import Urllib.Host
 import Urllib.Host.Spec
