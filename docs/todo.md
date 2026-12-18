@@ -20,7 +20,7 @@ Proofs are added incrementally: each remaining component is first specified by t
 - [x] **Create the GitHub repository and push** — `connect0459/urllib-lean`
 - [x] **Coverage measurement** — `just coverage` builds an instrumented copy with the system clang and summarizes the library on the generated C (see `docs/coverage.md`); the floor is met: functions 99.0%, regions 98.0%, branch arms 94.5%, with compiler-generated helpers and object reuse branches reported separately
 - [x] **Close the remaining coverage gaps** — functions, regions, and branch arms of the library are at 100% (see `docs/coverage.md`); 7 regions and 7 arms are accepted as unreachable by construction in `scripts/coverage_accepted.json`, each with a reason
-- [ ] **Run the coverage script on Linux** — verified on macOS only; add a CI job once it runs there
+- [x] **Run the coverage script on Linux** — the script runs unchanged in a Docker image of Ubuntu 24.04 (aarch64, clang 18.1.3, `libclang-rt-18-dev` for the profile runtime) and gives the same result as on macOS: functions, regions, and branch arms at 100%, with the same 117 regions and 101 arms accepted; x86_64 and a CI job are left until the CI workflow is reviewed for a macOS and Linux matrix
 - [x] **Verify the first CI run** — the `build` job (`leanprover/lean-action` with `--wfail`, tests, and cache) has succeeded on pull requests and on `main`; runs that touch no Lean or build file skip it by the paths filter
 - [x] **Remove `UrllibTest/.gitkeep`** — once the first test file exists
 - [x] **Run `pre-commit install`** — via `just setup`
