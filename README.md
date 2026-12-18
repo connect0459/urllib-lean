@@ -3,9 +3,9 @@
 [![CI](https://github.com/connect0459/urllib-lean/actions/workflows/ci.yml/badge.svg)](https://github.com/connect0459/urllib-lean/actions/workflows/ci.yml)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](https://github.com/connect0459/urllib-lean/blob/main/LICENSE)
 
-A [Lean 4](https://lean-lang.org) implementation of the [URL Standard](https://url.spec.whatwg.org/), aiming for conformance with the Web Platform Tests and machine-checked properties of its core algorithms.
+A WHATWG-compliant URL and URLPattern library for Lean 4.
 
-This library is a Lean counterpart of [connect0459/urllib](https://github.com/connect0459/urllib) (MoonBit).
+Implements the [URL Standard](https://url.spec.whatwg.org/) and [URL Pattern Standard](https://urlpattern.spec.whatwg.org/) with the vendored WPT (Web Platform Tests) data suites run in full.
 
 ## Packages
 
