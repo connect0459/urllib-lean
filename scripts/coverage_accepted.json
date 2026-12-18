@@ -229,5 +229,65 @@
     "regions": 2,
     "arms": 3,
     "reason": "the compiler duplicates the short-circuit evaluation of the refusal conditions; every outcome of the conditions is covered by the tests"
+  },
+  "lp_Urllib_Urllib_Regex_parseAlternative": {
+    "regions": 1,
+    "arms": 1,
+    "reason": "the fuel is sized from the input, so the arm for exhausted fuel is never taken"
+  },
+  "lp_Urllib_Urllib_Regex_parseClassBody": {
+    "regions": 1,
+    "arms": 1,
+    "reason": "the fuel is sized from the input, so the arm for exhausted fuel is never taken"
+  },
+  "lp_Urllib_Urllib_Regex_parseDisjunction": {
+    "regions": 1,
+    "arms": 1,
+    "reason": "the fuel is sized from the input, so the arm for exhausted fuel is never taken"
+  },
+  "lp_Urllib_Urllib_Regex_parseTerm": {
+    "regions": 1,
+    "arms": 1,
+    "reason": "the fuel is sized from the input, so the arm for exhausted fuel is never taken"
+  },
+  "lp_Urllib_Urllib_UrlPattern_Ctor_changeState": {
+    "regions": 18,
+    "arms": 17,
+    "reason": "the compiler duplicates the join points of the chains of conditions; the transitions never start from the authority state or leave the username, password, or protocol state for the port, search, or hash, so the copies for those combinations cannot run"
+  },
+  "lp_Urllib_Urllib_UrlPattern_Ctor_safeToken": {
+    "regions": 4,
+    "arms": 3,
+    "reason": "the token list always ends with the end token, so back? is never none"
+  },
+  "lp_Urllib_Urllib_UrlPattern_parseConstructorString": {
+    "regions": 1,
+    "arms": 1,
+    "reason": "the lenient tokenizer never fails"
+  },
+  "lp_Urllib_Urllib_UrlPattern_consumeText": {
+    "regions": 1,
+    "arms": 1,
+    "reason": "the fuel is sized from the input, so the arm for exhausted fuel is never taken"
+  },
+  "lp_Urllib_Urllib_UrlPattern_parseLoop": {
+    "regions": 1,
+    "arms": 1,
+    "reason": "the fuel is sized from the input, so the arm for exhausted fuel is never taken"
+  },
+  "lp_Urllib_Urllib_UrlPattern_nameEnd": {
+    "regions": 1,
+    "arms": 1,
+    "reason": "the fuel is sized from the input, so the arm for exhausted fuel is never taken"
+  },
+  "lp_Urllib_Urllib_UrlPattern_scanRegexp_go": {
+    "regions": 4,
+    "arms": 4,
+    "reason": "the fuel is sized from the input, so the arm for exhausted fuel is never taken, the depth is never zero inside the loop, and the position after a backslash was checked against the size just before"
+  },
+  "lp_Urllib_Urllib_UrlPattern_tokenize_loop": {
+    "regions": 3,
+    "arms": 2,
+    "reason": "the fuel is sized from the input, so the arm for exhausted fuel is never taken, and the position is checked against the size before the lookup, so the lookup never fails"
   }
 }

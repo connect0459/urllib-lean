@@ -112,7 +112,29 @@ def checks : List UrllibTest.Check := [
   { name := "group names accept letters, dollar signs, underscores, and digits after the first", holds :=
       errorOf "(?<a1_$>x)" == none && errorOf "(?<$a>x)" == none && errorOf "(?<_a>x)" == none && errorOf "(?<A>x)" == none &&
       errorOf "(?<-a>x)" == some .syntax && errorOf "(?<a-b>x)" == some .syntax && errorOf "(?<0a>x)" == some .syntax },
-  { name := "a quantifier on a nested class works", holds := accepts "^[[a-c]]{2}$" "ab" }
+  { name := "a quantifier on a nested class works", holds := accepts "^[[a-c]]{2}$" "ab" },
+  { name := "braced unicode escapes accept the code points next to the surrogate range and reject the range", holds :=
+      accepts "^\\u{D7FF}$" "\ud7ff" && accepts "^\\u{E000}$" "\ue000" && errorOf "\\u{D800}" == some .syntax && errorOf "\\u{DFFF}" == some .syntax &&
+      errorOf "\\u{41" == some .syntax && errorOf "\\u{41x}" == some .syntax && errorOf "\\u{}" == some .syntax },
+  { name := "four-digit unicode escapes accept the code points next to the surrogate range and pair surrogates", holds :=
+      accepts "^\\uD7FF$" "\ud7ff" && accepts "^\\uE000$" "\ue000" && accepts "^\\uD83D\\uDE00$" "😀" &&
+      errorOf "\\uDC00" == some .syntax && errorOf "\\uDFFF" == some .syntax && errorOf "\\uD83D\\uE000" == some .syntax &&
+      errorOf "\\uD83D\\uDBFF" == some .syntax && errorOf "\\uD83D\\uZZZZ" == some .syntax && errorOf "\\uD83Dx" == some .syntax },
+  { name := "control escapes take a letter and nothing next to the letters", holds :=
+      accepts "^\\cA$" "\x01" && accepts "^\\cz$" "\x1a" && errorOf "\\c@" == some .syntax && errorOf "\\c[" == some .syntax &&
+      errorOf "\\c`" == some .syntax && errorOf "\\c{" == some .syntax && errorOf "\\c" == some .syntax },
+  { name := "group names reject the code points next to the letters", holds :=
+      errorOf "(?<@>x)" == some .syntax && errorOf "(?<[>x)" == some .syntax && errorOf "(?<`>x)" == some .syntax && errorOf "(?<{>x)" == some .syntax },
+  { name := "ignoring case keeps code points outside the letters", holds :=
+      accepts "^1$" "1" true && accepts "^@$" "@" true && accepts "^\\{$" "{" true && accepts "^[ -@]$" "!" true && accepts "^[\\{-\\}]$" "|" true &&
+      accepts "^[a-z]$" "Q" true && !accepts "^[a-z]$" "@" true && !accepts "^[a-z]$" "{" true && !accepts "^[b-z]$" "A" true && accepts "^[A-Z]$" "q" true },
+  { name := "mixing the class operators or leaving a class unfinished is a syntax error", holds :=
+      errorOf "[a--b&&c]" == some .syntax && errorOf "[a&&b--c]" == some .syntax && errorOf "[a--b" == some .syntax && errorOf "[a&&b" == some .syntax &&
+      errorOf "[a--b--" == some .syntax && errorOf "[a&&b&&" == some .syntax && errorOf "[a--b c]" == some .syntax && errorOf "[a&&\\B]" == some .syntax &&
+      errorOf "[a-" == some .syntax && errorOf "[a-\\d]" == some .syntax && errorOf "[a-c--]" == some .syntax && errorOf "[ab&&c]" == some .syntax &&
+      errorOf "[ab--c]" == some .syntax && errorOf "[[a]--" == some .syntax && errorOf "[" == some .syntax && errorOf "[^" == some .syntax &&
+      errorOf "[a-z-" == some .syntax && errorOf "[a-zb--c]" == some .syntax && errorOf "[a-zb&&c]" == some .syntax && errorOf "[a-z\\" == some .syntax },
+  { name := "a complemented word class ignoring case", holds := accepts "^\\W$" "-" true && !accepts "^\\W$" "a" true }
 ]
 
 /-- Patterns that are valid, and some that are not, to be truncated and mutated by the robustness check. -/

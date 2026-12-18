@@ -24,6 +24,10 @@ def tokens (text : String) (policy : Policy := .strict) : Option (List (TokenTyp
 def part (type : PartType) (value : String) (modifier : Modifier) (name : String := "") (leading : String := "") (trailing : String := "") : Part :=
   { type, value, modifier, name, leading, trailing }
 
+def ctorFields (text : String) : Option (List (Option String)) :=
+  (parseConstructorString text).toOption.map fun i =>
+    [i.protocol, i.username, i.password, i.hostname, i.port, i.pathname, i.search, i.hash]
+
 def checks : List UrllibTest.Check := [
   { name := "a hostname pattern with a bracket is an IPv6 pattern", holds := isIpv6Pattern "[::1]" },
   { name := "a bracket after a brace is an IPv6 pattern", holds := isIpv6Pattern "{[::1]}" },
@@ -77,6 +81,61 @@ def checks : List UrllibTest.Check := [
       canonicalizeHash "" == .ok "" && canonicalizeSearch "" == .ok "" && canonicalizePathname "" == .ok "" &&
       canonicalizeOpaquePathname "" == .ok "" && canonicalizeHostname "" == .ok "" && canonicalizePort "" == .ok "" &&
       canonicalizeUsername "" == .ok "" && canonicalizePassword "" == .ok "" && canonicalizeProtocol "" == .ok "" },
+  { name := "a constructor string with every component fills every component", holds :=
+      ctorFields "https://u:\\p@h:1/a?b#c" == some [some "https", some "u", some "\\p", some "h", some "1", some "/a", some "b", some "c"] },
+  { name := "a constructor string with a username only ends the username at the host", holds :=
+      ctorFields "https://u@h/a" == some [some "https", some "u", none, some "h", some "", some "/a", none, none] },
+  { name := "a search or a hash right after the authority gives an empty pathname", holds :=
+      ctorFields "https://h?x" == some [some "https", none, none, some "h", some "", some "/", some "x", none] &&
+      ctorFields "https://h#x" == some [some "https", none, none, some "h", some "", some "/", some "", some "x"] &&
+      ctorFields "https://h:80?x" == some [some "https", none, none, some "h", some "80", some "/", some "x", none] &&
+      ctorFields "https://h:80#x" == some [some "https", none, none, some "h", some "80", some "/", some "", some "x"] &&
+      ctorFields "https://h/a#x" == some [some "https", none, none, some "h", some "", some "/a", some "", some "x"] },
+  { name := "a search or a hash right after the credentials ends them", holds :=
+      ctorFields "https://u?x" == some [some "https", none, none, some "u", some "", some "/", some "x", none] &&
+      ctorFields "https://u:\\p#x" == some [some "https", none, none, some "u", some "\\p", some "/", some "", some "x"] &&
+      ctorFields "https://u:\\p@h/" == some [some "https", some "u", some "\\p", some "h", some "", some "/", none, none] },
+  { name := "a constructor string of a non-special protocol keeps the rest as a pathname", holds :=
+      ctorFields "foo:/bar?x#y" == some [some "foo", none, none, some "", some "", some "/bar", some "x", some "y"] &&
+      ctorFields "foo:#x" == some [some "foo", none, none, some "", some "", some "", some "", some "x"] &&
+      ctorFields "foo:?x" == some [some "foo", none, none, some "", some "", some "", some "x", none] },
+  { name := "a constructor string without a protocol starts at the pathname, the search, or the hash", holds :=
+      ctorFields "/a" == some [none, none, none, none, none, some "/a", none, none] &&
+      ctorFields "?x#y" == some [none, none, none, none, none, none, some "x", some "y"] &&
+      ctorFields "#y" == some [none, none, none, none, none, none, none, some "y"] },
+  { name := "a constructor string that ends in the protocol or the authority is complete", holds :=
+      ctorFields "https:" == some [some "https", none, none, some "", some "", none, none, none] &&
+      ctorFields "https://u" == some [some "https", none, none, some "u", some "", none, none, none] },
+  { name := "a bracket in a constructor string hostname hides the colons", holds :=
+      ctorFields "https://[::1]:80/" == some [some "https", none, none, some "[::1]", some "80", some "/", none, none] },
+  { name := "a group in a constructor string hides the separators", holds :=
+      ctorFields "https://h/{a?b}c" == some [some "https", none, none, some "h", some "", some "/{a?b}c", none, none] &&
+      ctorFields "https://h/:a?" == some [some "https", none, none, some "h", some "", some "/:a?", none, none] },
+  { name := "a constructor string with an invalid protocol or token is an error", holds :=
+      (parseConstructorString "1x://h/").toOption.isNone && (parseConstructorString "(").toOption.isSome },
+  { name := "a hostname or a port that cannot be canonicalized in an init is an error", holds :=
+      processInit { hostname := some "a b" } .url == .error .canonicalize && processInit { port := some "x" } .url == .error .canonicalize },
+  { name := "every member of an init that is set alone stops the inheritance from the base for the members before it", holds :=
+      [InitType.url, InitType.pattern].all fun type =>
+        [({ protocol := some "https" } : Init), { username := some "u" }, { password := some "p" }, { hostname := some "h" }, { port := some "1" },
+         { pathname := some "/x" }, { search := some "s" }, { hash := some "f" }].all fun init =>
+          (processInit { init with baseUrl := some "https://u:p@h:2/a?q#f" } type).toOption.isSome },
+  { name := "a relative pathname against a base with an empty path is kept", holds :=
+      (processInit { pathname := some "c", baseUrl := some "foo://h" } .url).toOption.map (·.pathname) == some (some "c") },
+  { name := "a group name may start with a dollar sign", holds :=
+      (pathnameOf "/:$a").map (·.pathname.patternString) == some "/:$a" &&
+      (pathnameOf "/:a$").map (·.pathname.patternString) == some "/:a$" },
+  { name := "a URL without a host or a port is matched through its serialization", holds :=
+      match UrlPattern.create (.string "mailto:*") with
+      | .ok p =>
+        match Url.parse "mailto:a@b" with
+        | .ok u => (p.test (.url u)) == .ok true
+        | .error _ => false
+      | .error _ => false },
+  { name := "parts with an empty value compare as equal fixed text", holds :=
+      compareParts (part .fixedText "" .none) (part .fixedText "" .none) == 0 &&
+      compareParts (part .fixedText "" .optional) (part .regexp "" .optional "x") == 0 &&
+      compareParts (part .regexp "" .optional "x") (part .fixedText "" .optional) == 0 },
   { name := "a hostname that the host parser rejects is an error", holds := canonicalizeHostname "a b" == .error .canonicalize },
   { name := "an opaque pathname that stops at a question mark keeps the text before it", holds := canonicalizeOpaquePathname "a b?c" == .ok "a b" },
   { name := "a port that is not a number is an error and a default port is dropped", holds :=
@@ -100,6 +159,9 @@ def checks : List UrllibTest.Check := [
   { name := "a regexp group may not start with a question mark", holds := tokens "(?a)" == none },
   { name := "a non-ASCII code point in a regexp group is an error", holds := tokens "(é)" == none && tokens "(\\é)" == none },
   { name := "a name may contain non-ASCII identifier code points", holds := tokens ":café" == some [(.name, "café"), (.endOfInput, "")] && tokens ":a$_‌" == some [(.name, "a$_‌"), (.endOfInput, "")] },
+  { name := "a name may contain the zero width joiner and the zero width non-joiner", holds :=
+      tokens ":a\u200D" == some [(.name, "a\u200D"), (.endOfInput, "")] && tokens ":a\u200C" == some [(.name, "a\u200C"), (.endOfInput, "")] &&
+      tokens ":a\u200E" == some [(.name, "a"), (.char, "\u200E"), (.endOfInput, "")] },
   { name := "a name cannot start with a digit", holds := tokens ":1" == none && tokens ":$a" == some [(.name, "$a"), (.endOfInput, "")] },
   { name := "a pathname pattern with an optional group drops the prefix with it", holds :=
       (pathnameOf "/foo/:bar?/baz").map (fun p => p.pathname.regexp.test "/foo/baz") == some true },
