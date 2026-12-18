@@ -159,10 +159,10 @@ Ordered by dependency. Each item: Red (tests, WPT vectors verbatim where they ex
 
 - [x] **README** — usage examples for `Urllib.Punycode`, `Urllib.PercentEncoding`, and `Urllib.Host`, API summary, statement of proved properties
 - [x] **Docs for public API** — doc-strings on every public declaration; `weak.linter.missingDocs` is enabled for `Urllib` in `lakefile.toml`
-- [ ] **Status table** — keep the component table in `README.md` current as each item lands
+- [x] **Docs layout** — the README keeps packages, installation, and usage; the status table is dropped; module structure and invariants are in `docs/ARCHITECTURE.md`; WPT conformance, proved properties, and regular expression limits are in `docs/guarantees.md`
+- [x] **Release workflow** — `.github/workflows/release.yml` runs on a `v*` tag: it checks that the tag matches `version` in `lakefile.toml`, builds with `--wfail`, runs the tests, and then creates a GitHub Release from the `CHANGELOG.md` entry (Reservoir needs no upload step); it fails until `CHANGELOG.md` has a `[0.1.0]` section
 - [ ] **CHANGELOG** — create `CHANGELOG.md` with a `[0.1.0]` section (deferred until release time)
-- [ ] **Version** — confirm `version = "0.1.0"` in `lakefile.toml`
-- [ ] **Full verification** — `just verify` passes locally and CI is green on `main`
+- [x] **Version** — confirmed `version = "0.1.0"` in `lakefile.toml`
 - [ ] **Tag** — `git tag v0.1.0 && git push origin v0.1.0`
 - [ ] **Reservoir** — confirm the package is indexed at `reservoir.lean-lang.org/@connect0459/Urllib`
-- [ ] **GitHub Release** — notes derived from the CHANGELOG entry
+- [ ] **GitHub Release** — created by `release.yml` from the CHANGELOG entry
