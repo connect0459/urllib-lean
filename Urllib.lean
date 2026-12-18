@@ -4,6 +4,7 @@ import Urllib.Punycode.Reference.Spec
 import Urllib.PercentEncoding
 import Urllib.PercentEncoding.Spec
 import Urllib.FormUrlencoded
+import Urllib.FormUrlencoded.Spec
 import Urllib.SearchParams
 import Urllib.Unicode.Table
 import Urllib.Unicode.Properties
