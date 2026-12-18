@@ -6,6 +6,7 @@ import Urllib.PercentEncoding.Spec
 import Urllib.FormUrlencoded
 import Urllib.FormUrlencoded.Spec
 import Urllib.SearchParams
+import Urllib.SearchParams.Spec
 import Urllib.Unicode.Table
 import Urllib.Unicode.Properties
 import Urllib.Unicode.Normalization
