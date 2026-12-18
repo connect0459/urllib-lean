@@ -62,8 +62,8 @@ Proofs are added incrementally: each remaining component is first specified by t
 
 ### Refactor
 
-- [ ] **Tidy names and module layout** — per `AGENTS.md` naming rules
-- [ ] **Separate executable core from proofs** — proofs in a companion module so the core stays readable
+- [x] **Tidy names and module layout** — the helpers (constants, digit mapping, `adapt`, the integer and insertion codecs, the plan) live in `Urllib.Punycode.Internal`; the public surface is `DecodeError`, `encode`, and `decode`; the names already follow the naming rules, so none was changed
+- [x] **Separate executable core from proofs** — `Urllib/Punycode.lean` holds definitions only; the termination of `encodeIntegerFrom` is shown inside its `decreasing_by`, and the threshold lemmas moved to `Urllib/Punycode/Spec.lean`
 
 ---
 
