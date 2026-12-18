@@ -289,5 +289,101 @@
     "regions": 3,
     "arms": 2,
     "reason": "the fuel is sized from the input, so the arm for exhausted fuel is never taken, and the position is checked against the size before the lookup, so the lookup never fails"
+  },
+  "lp_Urllib_Urllib_Regex_Node_size": {
+    "regions": 1,
+    "arms": 1,
+    "reason": "a repetition state node is created only inside the matcher, and the size is taken of the compiled tree, which never contains one"
+  },
+  "lp_Urllib_List_foldlM___at___00Urllib_Regex_hexNumber_x3f_spec__0": {
+    "regions": 1,
+    "arms": 1,
+    "reason": "the compiler tests again an option that the enclosing branch has just matched as none"
+  },
+  "lp_Urllib_Urllib_Regex_isNameStart": {
+    "regions": 1,
+    "arms": 1,
+    "reason": "the code point checked is either a name part character or the closing angle bracket, so it is never above z"
+  },
+  "lp_Urllib_Urllib_Regex_parseEscape": {
+    "regions": 1,
+    "arms": 1,
+    "reason": "the digits of a braced escape end at the first closing brace, so the character after them is always that brace"
+  },
+  "lp_Urllib_Urllib_Regex_parseOperand": {
+    "regions": 1,
+    "arms": 1,
+    "reason": "an escape inside a class never yields a word boundary: backslash b is backspace and backslash B is an error there"
+  },
+  "lp_Urllib_Urllib_Regex_parseClassBody_continueUnion": {
+    "regions": 1,
+    "arms": 1,
+    "reason": "the compiler tests the shape of the rest of the input again after the enclosing branch has decided it"
+  },
+  "lp_Urllib_Urllib_Regex_parseAtom": {
+    "regions": 1,
+    "arms": 1,
+    "reason": "the compiler tests the shape of the rest of the input again after the enclosing branch has decided it"
+  },
+  "lp_Urllib_Urllib_Regex_parseGroup": {
+    "regions": 1,
+    "arms": 1,
+    "reason": "a disjunction stops only at a closing parenthesis or at the end of the input, so a non-empty rest that does not start with one cannot occur"
+  },
+  "lp_Urllib_Urllib_UrlPattern_isNamePart": {
+    "regions": 1,
+    "arms": 1,
+    "reason": "U+200C and U+200D are in ID_Continue, so the explicit comparisons after the table lookup never decide"
+  },
+  "lp_Urllib_List_mapIdx_go___at___00Urllib_UrlPattern_generatePattern_spec__1": {
+    "regions": 2,
+    "arms": 2,
+    "reason": "the index before the last one is always inside the array, and a one-code-point string never equals an empty prefix code point, so the compiler's re-tests of those conditions never fail"
+  },
+  "lp_Urllib_Urllib_Url_Parser_Env_fail___redArg": {
+    "regions": 2,
+    "arms": 0,
+    "inlined": true,
+    "reason": "the compiler inlines the failure constructor into its callers, so the standalone symbol is never called"
+  },
+  "lp_Urllib_Urllib_UrlPattern_canonicalizeHostname": {
+    "regions": 1,
+    "arms": 1,
+    "reason": "a non-empty hostname that the parser accepts always has a host, so the no-host arm never runs"
+  },
+  "lp_Urllib_Urllib_UrlPattern_canonicalizePathname": {
+    "regions": 1,
+    "arms": 1,
+    "reason": "the value is non-empty here, so the byte size check for the leading slash never fails"
+  },
+  "lp_Urllib_Urllib_UrlPattern_canonicalizeOpaquePathname": {
+    "regions": 1,
+    "arms": 1,
+    "reason": "the opaque path state of the URL parser never reports a failure"
+  },
+  "lp_Urllib_Urllib_UrlPattern_canonicalizeSearch": {
+    "regions": 1,
+    "arms": 1,
+    "reason": "the query starts as an empty string and the query state never removes it, so the no-query arm never runs"
+  },
+  "lp_Urllib_Urllib_UrlPattern_canonicalizeHash": {
+    "regions": 1,
+    "arms": 1,
+    "reason": "the fragment starts as an empty string and the fragment state never removes it, so the no-fragment arm never runs"
+  },
+  "lp_Urllib_Urllib_UrlPattern_processInit": {
+    "regions": 1,
+    "arms": 1,
+    "reason": "canonicalizing an opaque pathname never fails, so the error arm never runs"
+  },
+  "lp_Urllib_Urllib_UrlPattern_Ctor_isSearchPrefix": {
+    "regions": 1,
+    "arms": 1,
+    "reason": "the compiler tests again a condition that the enclosing branch has already decided"
+  },
+  "lp_Urllib_Urllib_UrlPattern_compareParts": {
+    "regions": 2,
+    "arms": 2,
+    "reason": "two different modifiers that are neither none, one-or-more, nor optional cannot both be zero-or-more, and the compiler tests the segment wildcard condition again after deciding it"
   }
 }
