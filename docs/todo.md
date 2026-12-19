@@ -161,7 +161,7 @@ Ordered by dependency. Each item: Red (tests, WPT vectors verbatim where they ex
 - [x] **Docs for public API** — doc-strings on every public declaration; `weak.linter.missingDocs` is enabled for `Urllib` in `lakefile.toml`
 - [x] **Docs layout** — the README keeps packages, installation, and usage; the status table is dropped; module structure and invariants are in `docs/ARCHITECTURE.md`; WPT conformance, proved properties, and regular expression limits are in `docs/guarantees.md`
 - [x] **Release workflow** — `.github/workflows/release.yml` runs on a `v*` tag: it checks that the tag matches `version` in `lakefile.toml`, builds with `--wfail`, runs the tests, and then creates a GitHub Release from the `CHANGELOG.md` entry (Reservoir needs no upload step); it fails until `CHANGELOG.md` has a `[0.1.0]` section
-- [ ] **CHANGELOG** — create `CHANGELOG.md` with a `[0.1.0]` section (deferred until release time)
+- [x] **CHANGELOG** — `CHANGELOG.md` has the `[0.1.0]` section, which `release.yml` turns into the GitHub Release notes
 - [x] **Version** — confirmed `version = "0.1.0"` in `lakefile.toml`
 - [ ] **Tag** — `git tag v0.1.0 && git push origin v0.1.0`
 - [ ] **Reservoir** — confirm the package is indexed at `reservoir.lean-lang.org/@connect0459/Urllib`
