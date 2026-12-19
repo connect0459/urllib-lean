@@ -1,8 +1,8 @@
 name = "Urllib"
 version = "0.1.0"
-description = "A WHATWG-oriented URL library for Lean 4"
+description = "A WHATWG-compliant URL and URLPattern library for Lean 4"
 license = "Apache-2.0"
-keywords = ["url", "whatwg", "punycode", "idna"]
+keywords = ["url", "urlpattern", "whatwg", "punycode", "idna"]
 defaultTargets = ["Urllib"]
 testDriver = "UrllibTest"
 
